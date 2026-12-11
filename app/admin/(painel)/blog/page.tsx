@@ -114,6 +114,9 @@ export default function BlogAdminPage() {
         <h2 className="font-bold">{editingId ? "Editar artigo" : "+ Novo artigo"}</h2>
         <input className="rounded-xl border px-4 py-2" placeholder="Título" required value={title} onChange={(e) => setTitle(e.target.value)} />
         <textarea className="min-h-40 rounded-xl border px-4 py-2 font-mono text-sm" placeholder="Texto em Markdown..." value={body} onChange={(e) => setBody(e.target.value)} />
+        <p className="text-xs text-neutral-500">
+          Links: cole a URL direto (https://...) ou use <code>[texto](https://...)</code>. Ambos ficam clicáveis no artigo.
+        </p>
         <FileDrop
           title="Capa (imagem, opcional)"
           accept="image/*"
