@@ -16,6 +16,8 @@ export default function UsuariosPage() {
   const [plan, setPlan] = useState("vitalicio");
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resettingId, setResettingId] = useState<string | null>(null);
+  const [resetLink, setResetLink] = useState<{ email: string; link: string; reason?: string } | null>(null);
 
   async function load(query = "") {
     const res = await fetch(`/api/admin/users${query ? `?q=${encodeURIComponent(query)}` : ""}`);
@@ -54,6 +56,33 @@ export default function UsuariosPage() {
     load(q);
   }
 
+  async function sendReset(u: UserRow) {
+    setResettingId(u.id);
+    setMsg("");
+    setResetLink(null);
+    try {
+      const res = await fetch("/api/admin/users/reset-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: u.id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMsg(json.error || "Erro ao gerar o link de redefinição.");
+        return;
+      }
+      if (json.sent) {
+        setMsg(`Link de redefinição enviado para ${u.email}.`);
+      } else {
+        setResetLink({ email: u.email, link: json.link, reason: json.reason });
+      }
+    } catch {
+      setMsg("Falha de conexão ao gerar o link.");
+    } finally {
+      setResettingId(null);
+    }
+  }
+
   return (
     <div className="mx-auto w-full max-w-5xl px-6 py-8">
       <h1 className="text-2xl font-extrabold">Usuários</h1>
@@ -78,6 +107,49 @@ export default function UsuariosPage() {
       </form>
       {msg && <p className="mt-2 text-sm text-neutral-600">{msg}</p>}
 
+      {resetLink && (
+        <div className="mt-4 rounded-2xl bg-white p-4 shadow">
+          <p className="text-sm font-semibold">Link de redefinição para {resetLink.email}</p>
+          <p className="mt-1 text-xs text-neutral-500">
+            {resetLink.reason === "email_not_configured"
+              ? "O envio automático de e-mail (Resend) ainda não está configurado. Copie o link e envie para o cliente (WhatsApp ou e-mail)."
+              : "O envio automático de e-mail falhou. Copie o link e envie para o cliente."}
+          </p>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <input
+              readOnly
+              value={resetLink.link}
+              onFocus={(e) => e.currentTarget.select()}
+              className="w-full rounded-xl border px-3 py-2 font-mono text-xs"
+            />
+            <div className="flex shrink-0 gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(resetLink.link);
+                    setMsg("Link copiado!");
+                  } catch {
+                    setMsg("Não foi possível copiar — selecione o link e copie manualmente.");
+                  }
+                }}
+                className="rounded-full bg-[#FF4D8D] px-4 py-2 text-sm font-semibold text-white"
+              >
+                Copiar
+              </button>
+              <a
+                href={resetLink.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full border px-4 py-2 text-sm font-semibold"
+              >
+                Abrir
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
       <input
         className="mt-6 w-full rounded-xl border bg-white px-4 py-2"
         placeholder="Buscar por e-mail..."
@@ -97,7 +169,14 @@ export default function UsuariosPage() {
                 {u.access ? `${u.access.plan} • ${u.access.status === "active" ? "ativo" : "revogado"}` : "sem acesso"}
               </p>
             </div>
-            <div className="flex shrink-0 gap-3 text-sm">
+            <div className="flex shrink-0 items-center gap-3 text-sm">
+              <button
+                onClick={() => sendReset(u)}
+                disabled={resettingId === u.id}
+                className="font-semibold text-[#FF4D8D] disabled:opacity-50"
+              >
+                {resettingId === u.id ? "Gerando..." : "Enviar link de senha"}
+              </button>
               {u.access?.status === "active" ? (
                 <button onClick={() => setStatus(u.id, "canceled")} className="font-semibold text-red-600">
                   Revogar

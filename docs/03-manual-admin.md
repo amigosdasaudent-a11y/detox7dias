@@ -217,14 +217,14 @@ Clientes se inscrevem pelo card **🔔 QUER RECEBER NOVIDADES?** no Início (nom
 - **Vídeo preto (Gumlet `.m3u8`)**: use URL **MP4** ou link do **YouTube**.
 - **Mensagem WhatsApp falha**: leia o motivo (número não existe / token errado / sem login).
 - **Pagamento não libera**: confira modo, `whsec` do modo, `price_...` do modo; webhook ativo na Stripe.
-- **E-mail não checa (definição de senha)**: o cliente pode definir direto no `/sucesso`; confira spam. Resgate o acesso em `/admin/usuarios`.
+- **E-mail não chega (definição/recuperação de senha)**: sem **Admin → Integrações → E-mail (Resend)** configurado, o envio padrão do Supabase pode bater no limite (`429 email rate limit exceeded`). Configure a API Key do Resend + remetente de domínio verificado. Enquanto isso, use **Usuários → Enviar link de senha** e copie o link gerado (ou resgate o acesso em `/admin/usuarios`). O cliente logado também troca a senha em **Alterar senha** no menu.
 
 ---
 
 ## 14. Segurança
 
 - **Segredos nunca no chat/git/planilha:** senha master, `sk_`, `whsec_`, `gsk_`, `sk-` OpenAI, token Evolution. Só no admin (mascarados) ou Vercel (env).
-- **Login admin** = só senha master, cookie 12h.
+- **Login admin** = só senha master, cookie 12h. A senha pode ser trocada no dashboard (**🔑 Trocar senha do admin**); fica hash scrypt em `settings.admin_password_hash` (tem prioridade sobre `ADMIN_PASSWORD` do Vercel; apagar a chave em settings volta à senha do env). Trocar invalida as outras sessões admin.
 - **Login cliente** = e-mail + senha. Não existe cadastro público, não existe link mágico.
 - **Trava por plano:** Essencial < Completo < Vitalício. Aula/produto de plano superior aparece com 🔒 e só abre com upgrade.
 - **Boas práticas:** senha master forte; troque o `ADMIN_PASSWORD` no Vercel se ela vazar; revogue tokens que vazaram; desligue o cadastro público no Supabase (Auth → Sign In/Up).

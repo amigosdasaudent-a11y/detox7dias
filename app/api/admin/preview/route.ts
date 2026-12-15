@@ -6,7 +6,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 // GET /api/admin/preview?bucket=covers&path=... -> { url } (só admin, para ver a imagem)
 export async function GET(req: Request) {
   const store = await cookies();
-  if (!isAdminToken(store.get(ADMIN_COOKIE)?.value)) {
+  if (!(await isAdminToken(store.get(ADMIN_COOKIE)?.value))) {
     return NextResponse.json({ error: "não autorizado" }, { status: 401 });
   }
   const q = new URL(req.url).searchParams;

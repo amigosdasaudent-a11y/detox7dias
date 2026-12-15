@@ -6,6 +6,31 @@ import Link from "next/link";
 export default function AdminDashboard() {
   const [counts, setCounts] = useState({ banners: 0, produtos: 0, conteudos: 0, quiz: 0, blog: 0, loja: 0, usuarios: 0 });
   const [payMode, setPayMode] = useState("...");
+  const [pwCurrent, setPwCurrent] = useState("");
+  const [pwNext, setPwNext] = useState("");
+  const [pwConfirm, setPwConfirm] = useState("");
+  const [pwMsg, setPwMsg] = useState("");
+  const [pwLoading, setPwLoading] = useState(false);
+
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPwMsg("");
+    if (pwNext.length < 6) return setPwMsg("A nova senha precisa ter ao menos 6 caracteres.");
+    if (pwNext !== pwConfirm) return setPwMsg("A confirmação não confere com a nova senha.");
+    setPwLoading(true);
+    const res = await fetch("/api/admin/password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ current: pwCurrent, next: pwNext }),
+    });
+    const json = await res.json().catch(() => ({}));
+    setPwLoading(false);
+    if (!res.ok) return setPwMsg(json.error || "Falha ao trocar a senha.");
+    setPwCurrent("");
+    setPwNext("");
+    setPwConfirm("");
+    setPwMsg("Senha do admin alterada! Use a nova senha nas próximas entradas.");
+  }
 
   useEffect(() => {
     (async () => {
@@ -64,6 +89,59 @@ export default function AdminDashboard() {
             </Link>
           </div>
         ))}
+      </div>
+
+      <div className="mt-8 rounded-2xl bg-white p-6 shadow">
+        <h2 className="font-bold">🔑 Trocar senha do admin</h2>
+        <p className="mt-1 text-xs text-neutral-500">
+          Vale para entrar no painel /admin. Ao trocar, os outros aparelhos conectados são desconectados.
+        </p>
+        <form onSubmit={changePassword} className="mt-4 grid gap-3 sm:grid-cols-3">
+          <label className="text-sm font-semibold">
+            Senha atual
+            <input
+              type="password"
+              required
+              className="mt-1 w-full rounded-xl border px-4 py-2 font-normal"
+              value={pwCurrent}
+              onChange={(e) => setPwCurrent(e.target.value)}
+              autoComplete="current-password"
+            />
+          </label>
+          <label className="text-sm font-semibold">
+            Nova senha
+            <input
+              type="password"
+              required
+              minLength={6}
+              className="mt-1 w-full rounded-xl border px-4 py-2 font-normal"
+              value={pwNext}
+              onChange={(e) => setPwNext(e.target.value)}
+              autoComplete="new-password"
+            />
+          </label>
+          <label className="text-sm font-semibold">
+            Confirmar nova senha
+            <input
+              type="password"
+              required
+              minLength={6}
+              className="mt-1 w-full rounded-xl border px-4 py-2 font-normal"
+              value={pwConfirm}
+              onChange={(e) => setPwConfirm(e.target.value)}
+              autoComplete="new-password"
+            />
+          </label>
+          <div className="sm:col-span-3">
+            <button
+              disabled={pwLoading}
+              className="rounded-full bg-[#FF4D8D] px-6 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {pwLoading ? "Salvando..." : "Trocar senha do admin"}
+            </button>
+            {pwMsg && <p className="mt-2 text-sm text-neutral-600">{pwMsg}</p>}
+          </div>
+        </form>
       </div>
     </div>
   );

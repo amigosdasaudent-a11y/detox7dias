@@ -13,7 +13,7 @@ export default async function AdminLayout({
 
 export async function adminGuard(): Promise<void> {
   const store = await cookies();
-  if (!isAdminToken(store.get(ADMIN_COOKIE)?.value)) {
+  if (!(await isAdminToken(store.get(ADMIN_COOKIE)?.value))) {
     redirect("/admin/login");
   }
 }

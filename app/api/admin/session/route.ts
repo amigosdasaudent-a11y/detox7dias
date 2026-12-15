@@ -1,25 +1,25 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { timingSafeEqual } from "node:crypto";
-import { ADMIN_COOKIE, makeAdminToken } from "@/lib/admin";
+import { ADMIN_COOKIE, getAdminSecret, makeAdminToken, verifyAdminPassword } from "@/lib/admin";
 
 // POST /api/admin/session { password } -> cria sessão admin (cookie httpOnly)
 export async function POST(req: Request) {
   const { password } = (await req.json().catch(() => ({}))) as {
     password?: string;
   };
-  const real = process.env.ADMIN_PASSWORD;
-  if (!real || !password) {
+  if (!password) {
     return NextResponse.json({ error: "não autorizado" }, { status: 401 });
   }
-  const a = Buffer.from(password);
-  const b = Buffer.from(real);
-  const ok = a.length === b.length && timingSafeEqual(a, b);
+  const ok = await verifyAdminPassword(password);
   if (!ok) {
     return NextResponse.json({ error: "senha incorreta" }, { status: 401 });
   }
+  const secret = await getAdminSecret();
+  if (!secret) {
+    return NextResponse.json({ error: "não autorizado" }, { status: 401 });
+  }
   const store = await cookies();
-  store.set(ADMIN_COOKIE, makeAdminToken(real), {
+  store.set(ADMIN_COOKIE, makeAdminToken(secret), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

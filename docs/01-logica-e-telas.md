@@ -12,7 +12,7 @@ Data: 08/10/2026. Atualizado em 25/10/2026 (módulo "Meu acompanhamento" — ver
 | IA do IMC (preparada, não ativa no app) | JEV (`https://www.jevai.org`, decisão/guardrail) + endpoint `/api/jev-test` |
 | Vídeos | YouTube (embed), Vimeo (embed), Gumlet/MP4/HLS (player próprio `hls.js`) |
 | Deploy | Vercel (projeto `detox7dias`), código no GitHub `amigosdasaudent-a11y/detox7dias` (repo **público**), branch `main` |
-| E-mail transacional | SMTP próprio do Supabase (convite, recuperação de senha). Sem Resend. |
+| E-mail transacional | Resend (configurado em Admin → Integrações, chaves `resend_api_key`/`email_from` em `settings`; fallback env `RESEND_API_KEY`/`EMAIL_FROM`). Sem chave, cai no e-mail padrão do Supabase (sujeito a rate limit 429). |
 
 Repositório local: `F:\Projeto detox\detox-app` (branch `master` → push para `a11y/main`).
 
@@ -20,7 +20,7 @@ Repositório local: `F:\Projeto detox\detox-app` (branch `master` → push para 
 
 - Local: `http://localhost:3000` (`npm run dev`), env em `.env.local` (**nunca commitado**; `.gitignore` cobre `.env*`).
 - Produção: `https://detox7dias.vercel.app`, env em Vercel → Settings → Environment Variables.
-- Variáveis (nomes; valores só nos cofres): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `JEV_API_KEY`, `JEV_BASE_URL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ESSENCIAL`, `STRIPE_PRICE_COMPLETO`, `STRIPE_PRICE_VITALICIO`, `NEXT_PUBLIC_SITE_URL`, `ADMIN_PASSWORD`, `RESEND_API_KEY` (reservada, vazia).
+- Variáveis (nomes; valores só nos cofres): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `JEV_API_KEY`, `JEV_BASE_URL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ESSENCIAL`, `STRIPE_PRICE_COMPLETO`, `STRIPE_PRICE_VITALICIO`, `NEXT_PUBLIC_SITE_URL`, `ADMIN_PASSWORD`, `RESEND_API_KEY` (opcional; fallback do admin), `EMAIL_FROM` (opcional).
 - `NEXT_PUBLIC_*` exige rebuild/redeploy após alteração.
 - Stripe em runtime lê a tabela `settings` primeiro (`/admin/pagamentos`: modo teste/live, secrets, webhooks e preços por modo); env é só fallback.
 
@@ -32,8 +32,8 @@ Repositório local: `F:\Projeto detox\detox-app` (branch `master` → push para 
 | `/` | Página inicial simples do app (placeholder com links) |
 | `/vendas.html` | **Página de vendas real** (HTML estático em `public/`). Botões "Quero o Essencial/Completo/Vitalício" chamam `POST /api/checkout {plan}` e redirecionam ao Checkout Stripe |
 | `/login` | Só e-mail + senha. Sem cadastro público, sem link mágico. Link para `/recuperar-senha` |
-| `/recuperar-senha` | Envia e-mail de redefinição (volta para `/definir-senha`) |
-| `/definir-senha` | Troca `?code=` por sessão (`exchangeCodeForSession`) e define a senha. Serve convite e recuperação |
+| `/recuperar-senha` | Chama `POST /api/auth/forgot` (genérico): envia link de redefinição via Resend se configurado, senão pelo e-mail padrão do Supabase (volta para `/definir-senha`) |
+| `/definir-senha` | Aceita `?token_hash=...&type=recovery` (`verifyOtp`), `?code=` (`exchangeCodeForSession`) e tokens no `#hash` (compatibilidade); define a nova senha. Serve convite, recuperação e link gerado pelo admin |
 | `/sucesso?session_id=...` | Pós-pagamento: **cria a senha na hora** (sessão verificada como paga via `POST /api/sucesso/setup`) e entra direto; sem `session_id`, mensagem genérica |
 | `/blog` | Lista pública de artigos publicados |
 | `/blog/[slug]` | Artigo em Markdown |
@@ -56,24 +56,25 @@ Sidebar: Início, Loja, Blog, IMC, Módulos salvos, Meu progresso, Instalar App,
 | `/quiz` | ✅ 5 perguntas ativas; salva em `quiz_answers` e marca `profiles.quiz_completed` |
 | `/loja` | ✅ Cards da loja (WhatsApp/externo), selo "Libera o app" |
 | `/imc` | ✅ Calculadora de IMC + histórico (IA JEV como guardrail) |
-| `/salvos`, `/instalar`, `/pesquisar`, `/alterar-senha` | ❌ Ainda não criadas (404). Sidebar aponta, telas pendentes |
+| `/alterar-senha` | ✅ Cliente logado confere a senha atual (`signInWithPassword`) e salva a nova (`updateUser`) |
+| `/salvos`, `/instalar`, `/pesquisar` | ❌ Ainda não criadas (404). Sidebar aponta, telas pendentes |
 
 Regra de acesso: `/inicio`, `/produto/*`, `/assistir/*` e `/acompanhamento/*` exigem `entitlements` com `status=active`; sem acesso mostra "Acesso não encontrado". Sem login redireciona a `/login`. Primeiro acesso com `quiz_completed=false` vai ao `/quiz`. No acompanhamento, além do plano, é preciso triagem aprovada + inscrição no programa.
 
 ### 3.3 Admin (só senha master, cookie httpOnly 12h)
 | Rota | O que faz |
 |---|---|
-| `/admin/login` | Digita a senha master (`POST /api/admin/session` grava cookie HMAC) |
-| `/admin` | Dashboard com contadores + atalhos |
+| `/admin/login` | Digita a senha master (`POST /api/admin/session` grava cookie HMAC; aceita hash salvo em `settings.admin_password_hash` ou `ADMIN_PASSWORD` do ambiente) |
+| `/admin` | Dashboard com contadores + atalhos + card **🔑 Trocar senha do admin** (`POST /api/admin/password`, valida a atual, salva hash scrypt em settings e reemite o cookie) |
 | `/admin/banners` | Upload de imagem (Storage `covers`) + link opcional + Ativo/Inativo + excluir. Prévia da imagem |
 | `/admin/produtos` | CRUD de produtos de conteúdo (capa, título, descrição, categoria, plano) + **Acompanhamento** (liga o produto a um programa: mostra o card "Meu acompanhamento") + **Mostrar/Ocultar produto** (some do app com tudo dentro) + editar/excluir |
 | `/admin/conteudos` | E-book (PDF upload), áudio (MP3 upload), vídeo (MP4 upload **ou** URL YouTube/Vimeo/Gumlet) + capa + produto dono + plano mínimo + filtro por produto + editar (modal com tipo) + 👁 ocultar + excluir |
 | `/admin/quiz` | Editor pergunta a pergunta: texto (salva ao sair do campo), toggle ativo, excluir, adicionar alternativa/excluir, adicionar pergunta |
 | `/admin/blog` | Novo artigo (título, Markdown, capa, publicado), editar, publicar/despublicar, excluir |
 | `/admin/loja` | CRUD da loja: foto, nome, descrição, botão 💬 WhatsApp (`wa.me` com mensagem) ou 🔗 externo, preço em texto, "libera o app?" (não/essencial/completo/vitalício), mostrar/ocultar, editar, excluir |
-| `/admin/usuarios` | Busca por e-mail, **liberar acesso manual** (plano; conta nova recebe convite), revogar/reativar |
+| `/admin/usuarios` | Busca por e-mail, **liberar acesso manual** (plano; conta nova recebe convite), revogar/reativar + **Enviar link de senha** (`POST /api/admin/users/reset-link`: gera link `token_hash` e envia via Resend; sem Resend devolve o link para copiar) |
 | `/admin/pagamentos` | Alternador 🧪 Teste / 💳 Live + secrets/webhooks/preços por modo (mascarados) + **links manuais da página de vendas por plano** + testar conexão |
-| `/admin/integracoes` | Evolution (URL, instância, **token da instância**, status, QR, teste) + IA em cascata (Groq → Extra → OpenAI) |
+| `/admin/integracoes` | Evolution (URL, instância, **token da instância**, status, QR, teste) + IA em cascata (Groq → Extra → OpenAI) + **E-mail (Resend)** (API Key mascarada + remetente) |
 | `/admin/novidades` | Broadcast WhatsApp: seleção de contatos (todos/marcados), texto com `{nome}`, imagem com legenda, link de vídeo (YouTube/Vimeo/Gumlet), relatório com motivos |
 
 Uploads: navegador → Supabase direto via URL assinada (`POST /api/admin/upload-url` + `PUT`), sem limite de 4,5 MB da Vercel (`lib/admin-upload.ts`). Arquivos antigos iam pelo servidor (`/api/admin/upload`, mantida).
@@ -101,7 +102,7 @@ vendas.html --POST /api/checkout {plan}--> sessão Checkout (mode auto: subscrip
 
 ## 6. Banco (Supabase)
 
-Tabelas: `profiles` (1 por `auth.users`, trigger `handle_new_user`), `entitlements`, `stripe_events`, `banners`, `collections` (produtos; migration `002`; `program_id` na `011`), `contents` (+`collection_id`; migration `002`), `quiz_questions`, `quiz_options`, `quiz_answers`, `favorites`, `progress`, `posts`, `products` (+`kind`,`target_url`,`grants_plan`; migration `003`), `imc_history`, `settings` (chaves Stripe teste/live + links de vendas; migration `004`, RLS sem policies = só servidor), `categories` (migration `010`).
+Tabelas: `profiles` (1 por `auth.users`, trigger `handle_new_user`), `entitlements`, `stripe_events`, `banners`, `collections` (produtos; migration `002`; `program_id` na `011`), `contents` (+`collection_id`; migration `002`), `quiz_questions`, `quiz_options`, `quiz_answers`, `favorites`, `progress`, `posts`, `products` (+`kind`,`target_url`,`grants_plan`; migration `003`), `imc_history`, `settings` (chaves Stripe teste/live + links de vendas + integrações + `admin_password_hash` + `resend_api_key`/`email_from`; migration `004`, RLS sem policies = só servidor), `categories` (migration `010`).
 
 **Acompanhamento** (migration `011_programas.sql`): `program_enrollments`, `program_screenings`, `program_measures`, `program_day_progress`, `program_checkins`, `program_symptom_logs` — RLS por dono (`user_id = auth.uid() or is_admin()`), únicos por `(user_id, program_id[, day|moment])`. Detalhes em `docs/04-acompanhamento.md`.
 
@@ -114,12 +115,13 @@ Segurança: RLS ativo; leitura pública só de publicados; escrita de conteúdo 
 
 ## 8. Pendências conhecidas
 
-- Telas do menu ainda 404: `/salvos` (favoritos), `/instalar`, `/pesquisar`, `/alterar-senha`.
+- Telas do menu ainda 404: `/salvos` (favoritos), `/instalar`, `/pesquisar`.
+- E-mail próprio (Resend): sem chave configurada em Admin → Integrações, o e-mail padrão do Supabase pode responder `429 email rate limit exceeded`; configurar Resend + domínio verificado para entrega confiável.
 - **Acompanhamento**: só o **Detox 7 Dias** existe. O Detox 15 Dias depende de criar `lib/programs/detox15.ts` + registrar em `lib/programs/index.ts` (passo a passo em `docs/04-acompanhamento.md`, seção 9). Lembretes push/WhatsApp e sincronização offline ficam para depois.
 - Vídeos: prefira **MP4 ou YouTube**; Gumlet `.m3u8` com token dá tela preta (player agora mostra mensagem de erro em vez de travar).
 - **Plano mínimo** (`lib/plan.ts`): essencial < completo < vitalicio; produto/aula de plano superior aparece com 🔒 e só abre com upgrade (telas `/produto/[id]` e `/ver/[id]`).
 - **Áudio por link externo** (jukehost etc.), sem upload; **PDF** no Storage com leitor próprio (`components/PdfReader.tsx`, zoom A-/A+, worker local, fallback "Tentar pelo Google").
 - Repo GitHub **público** (Hobby barra deploy automático de privado com autor externo).
-- `ADMIN_PASSWORD` e segredos: só em `.env.local` + Vercel + gerenciador de senhas. Nunca no git/chat.
+- `ADMIN_PASSWORD` e segredos: só em `.env.local` + Vercel + gerenciador de senhas. Nunca no git/chat. A senha do admin pode ser trocada pelo painel (`settings.admin_password_hash` tem prioridade sobre `ADMIN_PASSWORD`; apagar a chave volta ao env).
 - Webhook produção registrado: `https://detox7dias.vercel.app/api/stripe/webhook` (Stripe Dashboard → Developers → Webhooks).
 - Supabase Auth → URL Configuration: Site `https://detox7dias.vercel.app`, redirects com `/inicio`.

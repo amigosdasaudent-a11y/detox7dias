@@ -12,6 +12,8 @@ export default function IntegracoesPage() {
   const [customSet, setCustomSet] = useState(false);
   const [customBase, setCustomBase] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
+  const [resendSet, setResendSet] = useState("");
+  const [emailFrom, setEmailFrom] = useState("");
   const [form, setForm] = useState<Record<string, string>>({});
   const [state, setState] = useState("...");
   const [evoErr, setEvoErr] = useState("");
@@ -34,6 +36,8 @@ export default function IntegracoesPage() {
     setCustomSet(!!json.custom?.set);
     setCustomBase(json.custom_base || "");
     setVideoUrl(json.vendas_video_url || "");
+    setResendSet(json.resend_api_key?.set ? `••••${json.resend_api_key.last4}` : "");
+    setEmailFrom(json.email_from || "");
     setState(json.evo_state || "desconectado");
     setEvoErr(json.evo_error || "");
     setForm({});
@@ -131,6 +135,54 @@ export default function IntegracoesPage() {
               Remover
             </button>
           )}
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-2xl bg-white p-6 shadow">
+        <h2 className="font-bold">📧 E-mail (Resend) — redefinição de senha</h2>
+        <p className="mt-1 text-xs text-neutral-500">
+          Usado nos e-mails de <b>esqueci minha senha</b> e no botão <b>Enviar link de senha</b> em Usuários.
+          Crie uma chave grátis em <span className="font-mono">resend.com → API Keys</span>. Para enviar aos
+          clientes, verifique um domínio no Resend e use um remetente desse domínio (ex.:{" "}
+          <span className="font-mono">Detox Body Max &lt;contato@seudominio.com&gt;</span>). Sem domínio
+          verificado, o Resend só entrega no e-mail dono da conta.
+        </p>
+        <div className="mt-4 flex flex-col gap-3">
+          <label className="text-sm font-semibold">
+            API Key do Resend {resendSet ? `(salva ${resendSet})` : "(não configurada)"}
+            <input
+              type="password"
+              className="mt-1 w-full rounded-xl border px-4 py-2 font-mono font-normal"
+              placeholder="re_... (vazio = mantém)"
+              value={form.resend_api_key || ""}
+              onChange={(e) => set("resend_api_key", e.target.value)}
+            />
+          </label>
+          <label className="text-sm font-semibold">
+            Remetente (From)
+            <input
+              className="mt-1 w-full rounded-xl border px-4 py-2 font-normal"
+              placeholder="Detox Body Max <contato@seudominio.com>"
+              value={form.email_from ?? emailFrom}
+              onChange={(e) => set("email_from", e.target.value)}
+            />
+          </label>
+          <div>
+            <button
+              disabled={loading}
+              onClick={() => {
+                const values: Record<string, string> = {};
+                if ((form.resend_api_key || "").trim()) values.resend_api_key = form.resend_api_key.trim();
+                const from = (form.email_from ?? emailFrom).trim();
+                if (from) values.email_from = from;
+                if (!Object.keys(values).length) return setMsg("Preencha a API Key ou o remetente.");
+                save(values, "E-mail (Resend) salvo!");
+              }}
+              className="rounded-full bg-[#FF4D8D] px-6 py-2 font-semibold text-white disabled:opacity-50"
+            >
+              Salvar e-mail
+            </button>
+          </div>
         </div>
       </div>
 

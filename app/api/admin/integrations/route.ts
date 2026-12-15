@@ -18,7 +18,7 @@ const ALLOWED = new Set([
   "evo_url", "evo_key", "evo_instance", "openai_key",
   "ai_groq_key", "ai_groq_model",
   "ai_custom_key", "ai_custom_base", "ai_custom_model",
-  "vendas_video_url",
+  "vendas_video_url", "resend_api_key", "email_from",
 ]);
 
 // GET -> credenciais mascaradas + estado da conexão
@@ -40,6 +40,10 @@ export async function GET() {
     custom_base: map.get("ai_custom_base") || "",
     custom_model: map.get("ai_custom_model") || "",
     vendas_video_url: map.get("vendas_video_url") || "",
+    resend_api_key: mask(
+      map.get("resend_api_key") || process.env.RESEND_API_KEY || null
+    ),
+    email_from: map.get("email_from") || process.env.EMAIL_FROM || "",
   };
   try {
     const cfg = await getEvoConfig();

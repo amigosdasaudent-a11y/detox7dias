@@ -22,7 +22,7 @@
 - Acompanhamento (detox): program definitions live in `lib/programs/` (TS, not DB: `detox7.ts`, `detox15.ts`); user state in `program_*` tables (`supabase/migrations/011_programas.sql`). A product shows the "Meu acompanhamento" card when `collections.program_id` is set (admin: Produtos → Acompanhamento). Routes: `/acompanhamento/[programId]`, `/dia/[dia]`, `/checkin/[dia]`, `/iniciar`, `/resultado`, `/listas`; API: `POST/GET /api/acompanhamento`. Add new programs to `lib/programs/index.ts` registry. Optional program fields: `waterGoal`, `measureDays`, `avoid`, `shopping` (shopping list marks stay in `localStorage`), `hypertensionWarning`, `after`; day fields: `notice`, `type` (`refeicoes`/`avaliacao`), meal `label`. Access to the program is still gated by `entitlements`; enrollment is separate.
 
 ## Env (see `.env.local`)
-Server-only secrets: `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `JEV_API_KEY`, `ADMIN_PASSWORD`. Public: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`. Stripe price IDs (`STRIPE_PRICE_*`) used as fallback; admin can override via settings.
+Server-only secrets: `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `JEV_API_KEY`, `ADMIN_PASSWORD` (fallback; admin panel override = scrypt hash in `settings.admin_password_hash`), optional `RESEND_API_KEY`/`EMAIL_FROM` (fallback; admin settings keys `resend_api_key`/`email_from` take priority). Public: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`. Stripe price IDs (`STRIPE_PRICE_*`) used as fallback; admin can override via settings.
 
 ## Gotchas
 - **Webhook is source of truth**: do not grant entitlements on `sucesso` page. Webhook maps price→plan, creates user if missing, invites new users to set password, handles subscriptions (12x auto-cancel logic), refunds/disputes revoke access.
@@ -34,7 +34,7 @@ Server-only secrets: `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_W
 
 ## Where to look
 - Routes: `app/api/checkout`, `app/api/stripe/webhook`, `app/api/signed-url`, `app/api/acompanhamento`, `app/admin/*`
-- Lib: `lib/stripe.ts`, `lib/supabase/*`, `lib/settings.ts`, `lib/admin.ts`, `lib/programs/*`, `lib/imc.ts`
+- Lib: `lib/stripe.ts`, `lib/supabase/*`, `lib/settings.ts`, `lib/admin.ts` (async admin auth: settings override or env), `lib/email.ts` (Resend + recovery template + `buildRecoveryLink` using `token_hash`), `lib/programs/*`, `lib/imc.ts`. Password flows: `/alterar-senha` (client, logged in), `/recuperar-senha` → `/api/auth/forgot`, admin reset link `/api/admin/users/reset-link`, admin password `/api/admin/password`; `/definir-senha` accepts `token_hash` (preferred), `code`, and legacy hash tokens.
 - Schema: `supabase/schema.sql`, `supabase/migrations/`
 - Docs: `docs/01-logica-e-telas.md` (mapa de telas), `docs/02-cadastros.md` e `docs/03-manual-admin.md` (operacional), `docs/04-acompanhamento.md` (módulo dia a dia)
 

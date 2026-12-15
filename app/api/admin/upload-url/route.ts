@@ -16,7 +16,7 @@ function sanitize(name: string): string {
 // O navegador envia o arquivo DIRETO ao Supabase (PUT), sem limite de 4,5MB da Vercel.
 export async function POST(req: Request) {
   const store = await cookies();
-  if (!isAdminToken(store.get(ADMIN_COOKIE)?.value)) {
+  if (!(await isAdminToken(store.get(ADMIN_COOKIE)?.value))) {
     return NextResponse.json({ error: "não autorizado" }, { status: 401 });
   }
   const { bucket, name } = (await req.json().catch(() => ({}))) as {

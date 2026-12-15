@@ -15,14 +15,51 @@ export default function DefinirSenhaPage() {
   useEffect(() => {
     (async () => {
       const url = new URL(window.location.href);
+      const tokenHash = url.searchParams.get("token_hash");
+      const typeParam = url.searchParams.get("type");
       const code = url.searchParams.get("code");
-      if (code) {
+
+      if (tokenHash) {
+        // Link gerado pelo painel/admin ou pelo envio via Resend.
+        const type =
+          typeParam === "invite" || typeParam === "signup" || typeParam === "recovery"
+            ? typeParam
+            : "recovery";
+        const { error } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type,
+        });
+        if (error) {
+          setMsg("Link inválido ou expirado. Peça outro na tela de login.");
+          return;
+        }
+        window.history.replaceState({}, "", "/definir-senha");
+      } else if (code) {
+        // Links do e-mail padrão do Supabase (PKCE).
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (error) {
           setMsg("Link inválido ou expirado. Peça outro na tela de login.");
           return;
         }
+        window.history.replaceState({}, "", "/definir-senha");
+      } else {
+        // Compatibilidade com links antigos que traziam os tokens no #hash.
+        const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const accessToken = hash.get("access_token");
+        const refreshToken = hash.get("refresh_token");
+        if (accessToken && refreshToken) {
+          const { error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (error) {
+            setMsg("Link inválido ou expirado. Peça outro na tela de login.");
+            return;
+          }
+          window.history.replaceState({}, "", "/definir-senha");
+        }
       }
+
       const { data } = await supabase.auth.getSession();
       if (!data.session) {
         setMsg("Sessão não encontrada. Use o link do e-mail novamente.");
