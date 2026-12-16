@@ -23,6 +23,8 @@ export default function UsuariosPage() {
     kind: "grant" | "reset";
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [rowPlans, setRowPlans] = useState<Record<string, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   async function load(query = "") {
     const res = await fetch(`/api/admin/users${query ? `?q=${encodeURIComponent(query)}` : ""}`);
@@ -60,12 +62,51 @@ export default function UsuariosPage() {
 
   async function setStatus(user_id: string, status: string) {
     if (status === "canceled" && !confirm("Revogar o acesso deste usuário?")) return;
-    await fetch("/api/admin/users", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id, status }),
-    });
-    load(q);
+    setBusyId(user_id);
+    setMsg("");
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id, status }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMsg(json.error || "Não foi possível atualizar o acesso.");
+        return;
+      }
+      setMsg(status === "canceled" ? "Acesso revogado." : "Acesso reativado!");
+      await load(q);
+    } catch {
+      setMsg("Falha de conexão ao atualizar o acesso.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function grantExisting(u: UserRow) {
+    const chosenPlan = rowPlans[u.id] || "vitalicio";
+    setBusyId(u.id);
+    setMsg("");
+    setGenerated(null);
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: u.email, plan: chosenPlan }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMsg(json.error || "Não foi possível liberar o acesso.");
+        return;
+      }
+      setMsg(`Acesso ${chosenPlan} liberado para ${u.email}!`);
+      await load(q);
+    } catch {
+      setMsg("Falha de conexão ao liberar o acesso.");
+    } finally {
+      setBusyId(null);
+    }
   }
 
   async function setNewPassword(u: UserRow) {
@@ -171,7 +212,7 @@ export default function UsuariosPage() {
                 {u.access ? `${u.access.plan} • ${u.access.status === "active" ? "ativo" : "revogado"}` : "sem acesso"}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-3 text-sm">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 text-sm">
               <button
                 onClick={() => setNewPassword(u)}
                 disabled={resettingId === u.id}
@@ -180,13 +221,43 @@ export default function UsuariosPage() {
                 {resettingId === u.id ? "Gerando..." : "Gerar nova senha"}
               </button>
               {u.access?.status === "active" ? (
-                <button onClick={() => setStatus(u.id, "canceled")} className="font-semibold text-red-600">
+                <button
+                  onClick={() => setStatus(u.id, "canceled")}
+                  disabled={busyId === u.id}
+                  className="font-semibold text-red-600 disabled:opacity-50"
+                >
                   Revogar
                 </button>
-              ) : (
-                <button onClick={() => setStatus(u.id, "active")} className="font-semibold text-emerald-600">
-                  Reativar
+              ) : u.access ? (
+                <button
+                  onClick={() => setStatus(u.id, "active")}
+                  disabled={busyId === u.id}
+                  className="font-semibold text-emerald-600 disabled:opacity-50"
+                >
+                  {busyId === u.id ? "Reativando..." : "Reativar"}
                 </button>
+              ) : (
+                <span className="flex items-center gap-2">
+                  <select
+                    aria-label={`Plano para ${u.email}`}
+                    className="rounded-xl border px-2 py-1 text-xs"
+                    value={rowPlans[u.id] || "vitalicio"}
+                    onChange={(e) =>
+                      setRowPlans((prev) => ({ ...prev, [u.id]: e.target.value }))
+                    }
+                  >
+                    <option value="essencial">Essencial</option>
+                    <option value="completo">Completo</option>
+                    <option value="vitalicio">Vitalício</option>
+                  </select>
+                  <button
+                    onClick={() => grantExisting(u)}
+                    disabled={busyId === u.id}
+                    className="font-semibold text-emerald-600 disabled:opacity-50"
+                  >
+                    {busyId === u.id ? "Liberando..." : "Liberar acesso"}
+                  </button>
+                </span>
               )}
             </div>
           </div>
