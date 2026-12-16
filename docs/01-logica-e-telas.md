@@ -61,6 +61,8 @@ Sidebar: Início, Loja, Blog, IMC, Módulos salvos, Meu progresso, Instalar App,
 
 Regra de acesso: `/inicio`, `/produto/*`, `/assistir/*` e `/acompanhamento/*` exigem `entitlements` com `status=active`; sem acesso mostra "Acesso não encontrado". Sem login redireciona a `/login`. Primeiro acesso com `quiz_completed=false` vai ao `/quiz`. No acompanhamento, além do plano, é preciso triagem aprovada + inscrição no programa.
 
+Categorias com nome contendo `sexual`, `adulto`, `sensual` ou `erotic` (sem acento) mostram um cartão **🔞 Conteúdo +18** antes dos produtos; ao clicar, aparece a confirmação "Sim, tenho 18+ / Não" e só então a categoria abre. Não fica salvo: a confirmação é pedida **a cada entrada/recarga** (`components/AgeGateSection.tsx` + `lib/age-gate.ts`). É um aviso, não bloqueio de segurança — links diretos de produto/conteúdo continuam acessíveis.
+
 ### 3.3 Admin (só senha master, cookie httpOnly 12h)
 | Rota | O que faz |
 |---|---|

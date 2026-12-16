@@ -2,7 +2,9 @@ import { redirect } from "next/navigation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import BannerCarousel from "@/components/BannerCarousel";
 import NovidadesCard from "@/components/NovidadesCard";
+import AgeGateSection from "@/components/AgeGateSection";
 import { maxPlan, planAllowed } from "@/lib/plan";
+import { requiresAgeGate } from "@/lib/age-gate";
 import { getCustomerPeriodEnd } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
@@ -177,52 +179,67 @@ export default async function InicioPage() {
         <p className="mt-2 text-sm text-neutral-500">Nenhum produto publicado ainda.</p>
       )}
 
-      {orderedSections.map(([category, { products: ps, loose: ls }]) => (
-        <div key={category} className="mt-6">
-          <h3 className="text-base font-bold text-[#B3124F]">{category}</h3>
-
-          {ps.length > 0 && (
-            <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
-              {ps.map((p) => {
-                const cover = productCovers.get(p.id);
-                return (
-                  <a key={p.id} href={`/produto/${p.id}`} className="overflow-hidden rounded-2xl bg-white shadow hover:shadow-md">
-                    {cover ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={cover} alt={p.title} className="aspect-[16/10] w-full object-cover" />
-                    ) : (
-                      <div className="flex aspect-[16/10] w-full items-center justify-center bg-gradient-to-br from-[#FF4D8D] to-[#B3124F] text-4xl text-white">
-                        📚
-                      </div>
-                    )}
-                    <div className="p-4">
-                      <p className="font-bold">{p.title}</p>
-                      {p.description && (
-                        <p className="mt-1 line-clamp-2 text-sm text-neutral-500">{p.description}</p>
+      {orderedSections.map(([category, { products: ps, loose: ls }]) => {
+        const content = (
+          <>
+            {ps.length > 0 && (
+              <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                {ps.map((p) => {
+                  const cover = productCovers.get(p.id);
+                  return (
+                    <a key={p.id} href={`/produto/${p.id}`} className="overflow-hidden rounded-2xl bg-white shadow hover:shadow-md">
+                      {cover ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={cover} alt={p.title} className="aspect-[16/10] w-full object-cover" />
+                      ) : (
+                        <div className="flex aspect-[16/10] w-full items-center justify-center bg-gradient-to-br from-[#FF4D8D] to-[#B3124F] text-4xl text-white">
+                          📚
+                        </div>
                       )}
-                      <span className="mt-2 block h-1 w-10 rounded-full bg-[#FF4D8D]" />
-                      <span className="mt-1 block text-xs font-semibold text-[#FF4D8D]">Abrir →</span>
-                    </div>
-                  </a>
-                );
-              })}
-            </div>
-          )}
+                      <div className="p-4">
+                        <p className="font-bold">{p.title}</p>
+                        {p.description && (
+                          <p className="mt-1 line-clamp-2 text-sm text-neutral-500">{p.description}</p>
+                        )}
+                        <span className="mt-2 block h-1 w-10 rounded-full bg-[#FF4D8D]" />
+                        <span className="mt-1 block text-xs font-semibold text-[#FF4D8D]">Abrir →</span>
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+            )}
 
-          {ls.length > 0 && (
-            <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {ls.map((c) => (
-                <a key={c.id} href={`/assistir/${c.id}`} className="rounded-2xl bg-white p-4 shadow hover:shadow-md">
-                  <p className="line-clamp-2 text-sm font-semibold">{c.title}</p>
-                  <span className="mt-1 block text-xs font-semibold text-[#FF4D8D]">
-                    {c.type === "ebook" ? "Ler" : c.type === "audio" ? "Ouvir" : "Assistir"} →
-                  </span>
-                </a>
-              ))}
-            </div>
-          )}
-        </div>
-      ))}
+            {ls.length > 0 && (
+              <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                {ls.map((c) => (
+                  <a key={c.id} href={`/assistir/${c.id}`} className="rounded-2xl bg-white p-4 shadow hover:shadow-md">
+                    <p className="line-clamp-2 text-sm font-semibold">{c.title}</p>
+                    <span className="mt-1 block text-xs font-semibold text-[#FF4D8D]">
+                      {c.type === "ebook" ? "Ler" : c.type === "audio" ? "Ouvir" : "Assistir"} →
+                    </span>
+                  </a>
+                ))}
+              </div>
+            )}
+          </>
+        );
+
+        if (requiresAgeGate(category)) {
+          return (
+            <AgeGateSection key={category} title={category}>
+              {content}
+            </AgeGateSection>
+          );
+        }
+
+        return (
+          <div key={category} className="mt-6">
+            <h3 className="text-base font-bold text-[#B3124F]">{category}</h3>
+            {content}
+          </div>
+        );
+      })}
 
       <div className="mt-8 rounded-3xl bg-white p-6 shadow">
         <h2 className="font-semibold">⚖️ Meu IMC</h2>
