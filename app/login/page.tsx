@@ -28,7 +28,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm rounded-3xl bg-white p-8 shadow">
         <h1 className="text-2xl font-bold">Entrar</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          Use o e-mail da compra e a senha definida no convite.
+          Use o e-mail da compra e a senha que você criou na compra.
         </p>
         <form onSubmit={submit} className="mt-4 flex flex-col gap-3">
           <input
@@ -67,8 +67,8 @@ export default function LoginPage() {
           </Link>
         </p>
         <p className="mt-2 text-xs text-neutral-500">
-          Comprou e não definiu a senha? Abra o e-mail de convite recebido após o
-          pagamento.
+          Comprou e não definiu a senha? Clique em “Esqueci minha senha” ou
+          peça uma nova senha ao suporte.
         </p>
       </div>
     </div>

@@ -17,7 +17,12 @@ export default function UsuariosPage() {
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const [resettingId, setResettingId] = useState<string | null>(null);
-  const [resetLink, setResetLink] = useState<{ email: string; link: string; reason?: string } | null>(null);
+  const [generated, setGenerated] = useState<{
+    email: string;
+    password: string;
+    kind: "grant" | "reset";
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   async function load(query = "") {
     const res = await fetch(`/api/admin/users${query ? `?q=${encodeURIComponent(query)}` : ""}`);
@@ -33,16 +38,23 @@ export default function UsuariosPage() {
     e.preventDefault();
     setLoading(true);
     setMsg("");
+    setGenerated(null);
+    const clean = email.trim().toLowerCase();
     const res = await fetch("/api/admin/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, plan }),
+      body: JSON.stringify({ email: clean, plan }),
     });
     const json = await res.json();
     setLoading(false);
     if (!res.ok) return setMsg(json.error || "erro");
     setEmail("");
-    setMsg(json.invited ? "Acesso liberado + convite enviado!" : "Acesso liberado!");
+    if (json.password) {
+      setGenerated({ email: clean, password: json.password, kind: "grant" });
+      setMsg("Acesso liberado! Envie a senha inicial para o cliente.");
+    } else {
+      setMsg("Acesso liberado! Se o cliente esqueceu a senha, use “Gerar nova senha”.");
+    }
     load(q);
   }
 
@@ -56,28 +68,26 @@ export default function UsuariosPage() {
     load(q);
   }
 
-  async function sendReset(u: UserRow) {
+  async function setNewPassword(u: UserRow) {
     setResettingId(u.id);
     setMsg("");
-    setResetLink(null);
+    setGenerated(null);
+    setCopied(false);
     try {
-      const res = await fetch("/api/admin/users/reset-link", {
+      const res = await fetch("/api/admin/users/password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: u.id }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMsg(json.error || "Erro ao gerar o link de redefinição.");
+        setMsg(json.error || "Erro ao gerar a nova senha.");
         return;
       }
-      if (json.sent) {
-        setMsg(`Link de redefinição enviado para ${u.email}.`);
-      } else {
-        setResetLink({ email: u.email, link: json.link, reason: json.reason });
-      }
+      setGenerated({ email: u.email, password: json.password, kind: "reset" });
+      setMsg(`Nova senha gerada para ${u.email}.`);
     } catch {
-      setMsg("Falha de conexão ao gerar o link.");
+      setMsg("Falha de conexão ao gerar a nova senha.");
     } finally {
       setResettingId(null);
     }
@@ -107,45 +117,37 @@ export default function UsuariosPage() {
       </form>
       {msg && <p className="mt-2 text-sm text-neutral-600">{msg}</p>}
 
-      {resetLink && (
+      {generated && (
         <div className="mt-4 rounded-2xl bg-white p-4 shadow">
-          <p className="text-sm font-semibold">Link de redefinição para {resetLink.email}</p>
+          <p className="text-sm font-semibold">
+            {generated.kind === "grant" ? "Senha inicial" : "Nova senha"} de {generated.email}
+          </p>
           <p className="mt-1 text-xs text-neutral-500">
-            {resetLink.reason === "email_not_configured"
-              ? "O envio automático de e-mail (Resend) ainda não está configurado. Copie o link e envie para o cliente (WhatsApp ou e-mail)."
-              : "O envio automático de e-mail falhou. Copie o link e envie para o cliente."}
+            Envie esta senha para o cliente (WhatsApp ou e-mail). Ele pode trocar depois em
+            {" "}<b>Alterar senha</b> dentro do app.
           </p>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row">
             <input
               readOnly
-              value={resetLink.link}
+              value={generated.password}
               onFocus={(e) => e.currentTarget.select()}
-              className="w-full rounded-xl border px-3 py-2 font-mono text-xs"
+              className="w-full rounded-xl border px-3 py-2 text-center font-mono text-lg font-bold tracking-wider"
             />
-            <div className="flex shrink-0 gap-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(resetLink.link);
-                    setMsg("Link copiado!");
-                  } catch {
-                    setMsg("Não foi possível copiar — selecione o link e copie manualmente.");
-                  }
-                }}
-                className="rounded-full bg-[#FF4D8D] px-4 py-2 text-sm font-semibold text-white"
-              >
-                Copiar
-              </button>
-              <a
-                href={resetLink.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full border px-4 py-2 text-sm font-semibold"
-              >
-                Abrir
-              </a>
-            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(generated.password);
+                  setCopied(true);
+                  setMsg("Senha copiada!");
+                } catch {
+                  setMsg("Não foi possível copiar — selecione a senha e copie manualmente.");
+                }
+              }}
+              className="shrink-0 rounded-full bg-[#FF4D8D] px-6 py-2 text-sm font-semibold text-white"
+            >
+              {copied ? "Copiado!" : "Copiar senha"}
+            </button>
           </div>
         </div>
       )}
@@ -171,11 +173,11 @@ export default function UsuariosPage() {
             </div>
             <div className="flex shrink-0 items-center gap-3 text-sm">
               <button
-                onClick={() => sendReset(u)}
+                onClick={() => setNewPassword(u)}
                 disabled={resettingId === u.id}
                 className="font-semibold text-[#FF4D8D] disabled:opacity-50"
               >
-                {resettingId === u.id ? "Gerando..." : "Enviar link de senha"}
+                {resettingId === u.id ? "Gerando..." : "Gerar nova senha"}
               </button>
               {u.access?.status === "active" ? (
                 <button onClick={() => setStatus(u.id, "canceled")} className="font-semibold text-red-600">

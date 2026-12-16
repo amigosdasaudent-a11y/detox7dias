@@ -12,7 +12,7 @@ Data: 08/10/2026. Atualizado em 25/10/2026 (módulo "Meu acompanhamento" — ver
 | IA do IMC (preparada, não ativa no app) | JEV (`https://www.jevai.org`, decisão/guardrail) + endpoint `/api/jev-test` |
 | Vídeos | YouTube (embed), Vimeo (embed), Gumlet/MP4/HLS (player próprio `hls.js`) |
 | Deploy | Vercel (projeto `detox7dias`), código no GitHub `amigosdasaudent-a11y/detox7dias` (repo **público**), branch `main` |
-| E-mail transacional | Resend (configurado em Admin → Integrações, chaves `resend_api_key`/`email_from` em `settings`; fallback env `RESEND_API_KEY`/`EMAIL_FROM`). Sem chave, cai no e-mail padrão do Supabase (sujeito a rate limit 429). |
+| E-mail transacional (opcional) | Resend (Admin → Integrações, chaves `resend_api_key`/`email_from` em `settings`; fallback env `RESEND_API_KEY`/`EMAIL_FROM`). A troca/recuperação de senha **não depende de e-mail** (feita no próprio app/admin). Sem chave, cai no e-mail padrão do Supabase (sujeito a rate limit 429). |
 
 Repositório local: `F:\Projeto detox\detox-app` (branch `master` → push para `a11y/main`).
 
@@ -32,8 +32,8 @@ Repositório local: `F:\Projeto detox\detox-app` (branch `master` → push para 
 | `/` | Página inicial simples do app (placeholder com links) |
 | `/vendas.html` | **Página de vendas real** (HTML estático em `public/`). Botões "Quero o Essencial/Completo/Vitalício" chamam `POST /api/checkout {plan}` e redirecionam ao Checkout Stripe |
 | `/login` | Só e-mail + senha. Sem cadastro público, sem link mágico. Link para `/recuperar-senha` |
-| `/recuperar-senha` | Chama `POST /api/auth/forgot` (genérico): envia link de redefinição via Resend se configurado, senão pelo e-mail padrão do Supabase (volta para `/definir-senha`) |
-| `/definir-senha` | Aceita `?token_hash=...&type=recovery` (`verifyOtp`), `?code=` (`exchangeCodeForSession`) e tokens no `#hash` (compatibilidade); define a nova senha. Serve convite, recuperação e link gerado pelo admin |
+| `/recuperar-senha` | **Sem e-mail:** confirma e-mail + senha atual (a da compra) via `POST /api/auth/reset`; o app gera uma nova senha de 10 caracteres, salva e mostra para o cliente (que já entra conectado). Serve para quem lembra a senha atual e quer outra |
+| `/definir-senha` | Aceita `?token_hash=...&type=recovery` (`verifyOtp`), `?code=` (`exchangeCodeForSession`) e tokens no `#hash` (compatibilidade); define a nova senha. Serve convite, links por e-mail e link gerado pelo admin (`/api/admin/users/reset-link`, opcional) |
 | `/sucesso?session_id=...` | Pós-pagamento: **cria a senha na hora** (sessão verificada como paga via `POST /api/sucesso/setup`) e entra direto; sem `session_id`, mensagem genérica |
 | `/blog` | Lista pública de artigos publicados |
 | `/blog/[slug]` | Artigo em Markdown |
@@ -72,7 +72,7 @@ Regra de acesso: `/inicio`, `/produto/*`, `/assistir/*` e `/acompanhamento/*` ex
 | `/admin/quiz` | Editor pergunta a pergunta: texto (salva ao sair do campo), toggle ativo, excluir, adicionar alternativa/excluir, adicionar pergunta |
 | `/admin/blog` | Novo artigo (título, Markdown, capa, publicado), editar, publicar/despublicar, excluir |
 | `/admin/loja` | CRUD da loja: foto, nome, descrição, botão 💬 WhatsApp (`wa.me` com mensagem) ou 🔗 externo, preço em texto, "libera o app?" (não/essencial/completo/vitalício), mostrar/ocultar, editar, excluir |
-| `/admin/usuarios` | Busca por e-mail, **liberar acesso manual** (plano; conta nova recebe convite), revogar/reativar + **Enviar link de senha** (`POST /api/admin/users/reset-link`: gera link `token_hash` e envia via Resend; sem Resend devolve o link para copiar) |
+| `/admin/usuarios` | Busca por e-mail, **liberar acesso manual** (plano; conta nova já é criada com **senha inicial gerada pelo app**, exibida para o admin copiar e enviar — sem e-mail), revogar/reativar + **Gerar nova senha** (`POST /api/admin/users/password`: gera e salva nova senha via service role, exibida para copiar/enviar; sem e-mail). O antigo “Enviar link” (`/api/admin/users/reset-link`) e `/api/auth/forgot` continuam no código como opção por e-mail, mas não são necessários |
 | `/admin/pagamentos` | Alternador 🧪 Teste / 💳 Live + secrets/webhooks/preços por modo (mascarados) + **links manuais da página de vendas por plano** + testar conexão |
 | `/admin/integracoes` | Evolution (URL, instância, **token da instância**, status, QR, teste) + IA em cascata (Groq → Extra → OpenAI) + **E-mail (Resend)** (API Key mascarada + remetente) |
 | `/admin/novidades` | Broadcast WhatsApp: seleção de contatos (todos/marcados), texto com `{nome}`, imagem com legenda, link de vídeo (YouTube/Vimeo/Gumlet), relatório com motivos |
@@ -116,7 +116,7 @@ Segurança: RLS ativo; leitura pública só de publicados; escrita de conteúdo 
 ## 8. Pendências conhecidas
 
 - Telas do menu ainda 404: `/salvos` (favoritos), `/instalar`, `/pesquisar`.
-- E-mail próprio (Resend): sem chave configurada em Admin → Integrações, o e-mail padrão do Supabase pode responder `429 email rate limit exceeded`; configurar Resend + domínio verificado para entrega confiável.
+- E-mail próprio (Resend): opcional. Os fluxos de senha não dependem de e-mail (recuperação no app com a senha atual gera nova senha; admin gera nova senha em Usuários). Se for usar e-mail, sem chave configurada o padrão do Supabase pode responder `429 email rate limit exceeded`; com Resend em modo teste só entrega ao dono da conta, e para clientes exige domínio verificado.
 - **Acompanhamento**: só o **Detox 7 Dias** existe. O Detox 15 Dias depende de criar `lib/programs/detox15.ts` + registrar em `lib/programs/index.ts` (passo a passo em `docs/04-acompanhamento.md`, seção 9). Lembretes push/WhatsApp e sincronização offline ficam para depois.
 - Vídeos: prefira **MP4 ou YouTube**; Gumlet `.m3u8` com token dá tela preta (player agora mostra mensagem de erro em vez de travar).
 - **Plano mínimo** (`lib/plan.ts`): essencial < completo < vitalicio; produto/aula de plano superior aparece com 🔒 e só abre com upgrade (telas `/produto/[id]` e `/ver/[id]`).

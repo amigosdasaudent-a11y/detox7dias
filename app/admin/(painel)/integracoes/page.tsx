@@ -141,7 +141,9 @@ export default function IntegracoesPage() {
       <div className="mt-4 rounded-2xl bg-white p-6 shadow">
         <h2 className="font-bold">📧 E-mail (Resend) — redefinição de senha</h2>
         <p className="mt-1 text-xs text-neutral-500">
-          Usado nos e-mails de <b>esqueci minha senha</b> e no botão <b>Enviar link de senha</b> em Usuários.
+          Opcional: usado só para enviar links de senha por e-mail (convite/definir senha). A troca de senha
+          no app <b>não depende de e-mail</b>: use <b>Esqueci minha senha</b> (com a senha da compra) ou
+          <b>Gerar nova senha</b> em Usuários.
           Crie uma chave grátis em <span className="font-mono">resend.com → API Keys</span>. Para enviar aos
           clientes, verifique um domínio no Resend e use um remetente desse domínio (ex.:{" "}
           <span className="font-mono">Detox Body Max &lt;contato@seudominio.com&gt;</span>). Sem domínio

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { ADMIN_COOKIE, isAdminToken } from "@/lib/admin";
 import { createServiceClient } from "@/lib/supabase/server";
+import { generatePassword } from "@/lib/password";
 
 async function guard() {
   const store = await cookies();
@@ -59,9 +60,12 @@ export async function POST(req: Request) {
   const { data: existing } = await supabase.auth.admin.listUsers({ perPage: 100 });
   let userId = existing.users.find((u) => (u.email || "").toLowerCase() === clean)?.id;
   let isNew = false;
+  let password: string | undefined;
   if (!userId) {
+    password = generatePassword();
     const { data: created, error } = await supabase.auth.admin.createUser({
       email: clean,
+      password,
       email_confirm: true,
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -75,12 +79,7 @@ export async function POST(req: Request) {
     status: "active",
   });
   if (entErr) return NextResponse.json({ error: entErr.message }, { status: 500 });
-  if (isNew) {
-    await supabase.auth.admin.inviteUserByEmail(clean, {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/inicio`,
-    });
-  }
-  return NextResponse.json({ ok: true, invited: isNew });
+  return NextResponse.json({ ok: true, created: isNew, email: clean, password });
 }
 
 // PATCH { user_id, status } -> revoga (canceled) ou reativa último acesso (active)

@@ -48,7 +48,8 @@ function SucessoInner() {
         <h1 className="text-2xl font-bold">Pagamento confirmado! 🎉</h1>
         <p className="mt-2 text-sm text-neutral-600">
           Use o link que abriu após o pagamento para definir sua senha, ou entre
-          com e-mail e senha.
+          com e-mail e senha. Se esqueceu a senha, use “Esqueci minha senha” com
+          a senha criada na compra.
         </p>
         <Link
           href="/login"

@@ -217,7 +217,8 @@ Clientes se inscrevem pelo card **🔔 QUER RECEBER NOVIDADES?** no Início (nom
 - **Vídeo preto (Gumlet `.m3u8`)**: use URL **MP4** ou link do **YouTube**.
 - **Mensagem WhatsApp falha**: leia o motivo (número não existe / token errado / sem login).
 - **Pagamento não libera**: confira modo, `whsec` do modo, `price_...` do modo; webhook ativo na Stripe.
-- **E-mail não chega (definição/recuperação de senha)**: sem **Admin → Integrações → E-mail (Resend)** configurado, o envio padrão do Supabase pode bater no limite (`429 email rate limit exceeded`). Configure a API Key do Resend + remetente de domínio verificado. Enquanto isso, use **Usuários → Enviar link de senha** e copie o link gerado (ou resgate o acesso em `/admin/usuarios`). O cliente logado também troca a senha em **Alterar senha** no menu.
+- **Cliente esqueceu a senha**: não depende de e-mail. Em **Admin → Usuários**, clique em **Gerar nova senha** ao lado do cliente e copie a senha exibida para enviar (WhatsApp ou e-mail). O cliente também pode usar **Esqueci minha senha** no login: informa o e-mail + a senha atual (a da compra) e o app gera uma nova senha. Cliente logado troca a senha em **Alterar senha** no menu. Em **liberar acesso manual** para e-mail novo, o app já mostra a senha inicial para você enviar ao cliente (sem convite por e-mail).
+- **E-mail de senha não chega**: os fluxos de senha não usam e-mail. O Resend em **Admin → Integrações** é opcional; em modo teste só entrega ao dono da conta, e para clientes exige domínio verificado.
 
 ---
 
