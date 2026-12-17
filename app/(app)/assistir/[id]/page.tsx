@@ -3,6 +3,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { maxPlan, planAllowed } from "@/lib/plan";
 import VideoPlayer from "@/components/VideoPlayer";
 import PdfReader from "@/components/PdfReaderClient";
+import SaveButton from "@/components/SaveButton";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,13 @@ export default async function AssistirPage({
   if (!content) notFound();
   if (!planAllowed(content.min_plan, userPlan)) redirect(`/ver/${id}`);
 
+  const { data: fav } = await supabase
+    .from("favorites")
+    .select("content_id")
+    .eq("user_id", user.id)
+    .eq("content_id", id)
+    .maybeSingle();
+
   let src = content.external_url as string | null;
   if (!src && content.file_path) {
     const svc = createServiceClient();
@@ -64,6 +72,9 @@ export default async function AssistirPage({
       {content.description && (
         <p className="mt-1 text-sm text-neutral-500">{content.description}</p>
       )}
+      <div className="mt-3">
+        <SaveButton contentId={content.id} initialSaved={!!fav} />
+      </div>
       <div className="mt-4">
         {isEbook ? (
           <PdfReader url={src} title={content.title} cover={coverUrl} />

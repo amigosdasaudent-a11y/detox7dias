@@ -57,7 +57,9 @@ Sidebar: Início, Loja, Blog, IMC, Módulos salvos, Meu progresso, Instalar App,
 | `/loja` | ✅ Cards da loja (WhatsApp/externo), selo "Libera o app" |
 | `/imc` | ✅ Calculadora de IMC + histórico (IA JEV como guardrail) |
 | `/alterar-senha` | ✅ Cliente logado confere a senha atual (`signInWithPassword`) e salva a nova (`updateUser`) |
-| `/salvos`, `/instalar`, `/pesquisar` | ❌ Ainda não criadas (404). Sidebar aponta, telas pendentes |
+| `/salvos` | ✅ **Módulos salvos** (favoritos): lista os conteúdos marcados com ⭐ Salvar (`favorites` + RLS do dono); botão **☆ Salvar / ⭐ Salvo** no `/assistir/[id]` |
+| `/pesquisar` | ✅ Busca por título em produtos (`collections`) e aulas (`contents`), respeitando plano e `is_free`; form GET `?q=` |
+| `/instalar` | ✅ Instruções para instalar na tela inicial (Android/iPhone/PC) + botão **Instalar app agora** (`beforeinstallprompt`); PWA com `public/manifest.json` e `public/sw.js` (service worker sem cache) |
 
 Regra de acesso: `/inicio`, `/produto/*`, `/assistir/*` e `/acompanhamento/*` exigem `entitlements` com `status=active`; sem acesso mostra "Acesso não encontrado". Sem login redireciona a `/login`. Primeiro acesso com `quiz_completed=false` vai ao `/quiz`. No acompanhamento, além do plano, é preciso triagem aprovada + inscrição no programa.
 
@@ -117,7 +119,7 @@ Segurança: RLS ativo; leitura pública só de publicados; escrita de conteúdo 
 
 ## 8. Pendências conhecidas
 
-- Telas do menu ainda 404: `/salvos` (favoritos), `/instalar`, `/pesquisar`.
+- Telas do menu criadas (`/salvos`, `/instalar`, `/pesquisar`); não há mais 404 de prefetch da sidebar. `manifest.json` e `sw.js` são a base do PWA (sem cache).
 - E-mail próprio (Resend): opcional. Os fluxos de senha não dependem de e-mail (recuperação no app com a senha atual gera nova senha; admin gera nova senha em Usuários). Se for usar e-mail, sem chave configurada o padrão do Supabase pode responder `429 email rate limit exceeded`; com Resend em modo teste só entrega ao dono da conta, e para clientes exige domínio verificado.
 - **Acompanhamento**: só o **Detox 7 Dias** existe. O Detox 15 Dias depende de criar `lib/programs/detox15.ts` + registrar em `lib/programs/index.ts` (passo a passo em `docs/04-acompanhamento.md`, seção 9). Lembretes push/WhatsApp e sincronização offline ficam para depois.
 - Vídeos: prefira **MP4 ou YouTube**; Gumlet `.m3u8` com token dá tela preta (player agora mostra mensagem de erro em vez de travar).
