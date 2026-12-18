@@ -30,7 +30,8 @@ Repositório local: `F:\Projeto detox\detox-app` (branch `master` → push para 
 | Rota | O que é |
 |---|---|
 | `/` | Página inicial simples do app (placeholder com links) |
-| `/vendas.html` | **Página de vendas real** (HTML estático em `public/`). Botões "Quero o Essencial/Completo/Vitalício" chamam `POST /api/checkout {plan}` e redirecionam ao Checkout Stripe |
+| `/vendas.html` | **Página de vendas real** (HTML estático em `public/`). Botões "Quero o Essencial/Completo/Vitalício" chamam `POST /api/checkout {plan}` e redirecionam ao Checkout Stripe. **Regras de conformidade (Google/Meta Ads):** sem alegações de saúde/cura ou menção a doenças nos depoimentos, sem tema adulto/sensível no bônus, sem textos de rascunho, preços explicando assinatura mensal (Essencial) x pagamento único parcelado (Completo/Vitalício), e IA/calculadora de IMC fora da página |
+| `/termos`, `/privacidade`, `/isencao` | Páginas legais públicas linkadas no rodapé da página de vendas |
 | `/login` | Só e-mail + senha. Sem cadastro público, sem link mágico. Link para `/recuperar-senha` |
 | `/recuperar-senha` | **Sem e-mail:** confirma e-mail + senha atual (a da compra) via `POST /api/auth/reset`; o app gera uma nova senha de 10 caracteres, salva e mostra para o cliente (que já entra conectado). Serve para quem lembra a senha atual e quer outra |
 | `/definir-senha` | Aceita `?token_hash=...&type=recovery` (`verifyOtp`), `?code=` (`exchangeCodeForSession`) e tokens no `#hash` (compatibilidade); define a nova senha. Serve convite, links por e-mail e link gerado pelo admin (`/api/admin/users/reset-link`, opcional) |
