@@ -74,6 +74,16 @@ export default function IsencaoPage() {
             Política de Privacidade
           </a>
           <p className="mt-3">© 2026 Detox Body Max. Todos os direitos reservados.</p>
+          <p className="mt-1">
+            CNPJ 35.536.934/0001-27 · WhatsApp{" "}
+            <a href="https://wa.me/5521986599234" className="hover:underline">
+              (21) 98659-9234
+            </a>{" "}
+            ·{" "}
+            <a href="mailto:amigosdasuade.net@gmail.com" className="hover:underline">
+              amigosdasuade.net@gmail.com
+            </a>
+          </p>
         </footer>
       </div>
     </div>

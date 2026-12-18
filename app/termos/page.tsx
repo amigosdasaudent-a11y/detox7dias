@@ -88,9 +88,15 @@ export default function TermosPage() {
           <section>
             <h2 className="text-lg font-bold">7. Contato e alterações</h2>
             <p className="mt-1">
-              Dúvidas sobre estes termos podem ser enviadas pelo canal de atendimento disponível
-              no aplicativo ou respondendo ao e-mail de confirmação da compra. Estes termos podem
-              ser atualizados; a versão vigente estará sempre nesta página.
+              Dúvidas sobre estes termos podem ser enviadas para{" "}
+              <a href="mailto:amigosdasuade.net@gmail.com" className="font-semibold text-emerald-700 hover:underline">
+                amigosdasuade.net@gmail.com
+              </a>{" "}
+              ou pelo WhatsApp{" "}
+              <a href="https://wa.me/5521986599234" className="font-semibold text-emerald-700 hover:underline">
+                (21) 98659-9234
+              </a>
+              . Estes termos podem ser atualizados; a versão vigente estará sempre nesta página.
             </p>
           </section>
         </div>
@@ -104,6 +110,16 @@ export default function TermosPage() {
             Isenção de Responsabilidade
           </a>
           <p className="mt-3">© 2026 Detox Body Max. Todos os direitos reservados.</p>
+          <p className="mt-1">
+            CNPJ 35.536.934/0001-27 · WhatsApp{" "}
+            <a href="https://wa.me/5521986599234" className="hover:underline">
+              (21) 98659-9234
+            </a>{" "}
+            ·{" "}
+            <a href="mailto:amigosdasuade.net@gmail.com" className="hover:underline">
+              amigosdasuade.net@gmail.com
+            </a>
+          </p>
         </footer>
       </div>
     </div>
