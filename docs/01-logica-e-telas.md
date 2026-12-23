@@ -53,7 +53,8 @@ Sidebar: Início, Loja, Blog, IMC, Módulos salvos, Meu progresso, Instalar App,
 | `/acompanhamento/[programId]/checkin/[dia]` | ✅ Check-in diário (água, sono, energia, humor, sintomas, medidas opcionais) |
 | `/acompanhamento/[programId]/resultado` | ✅ Comparativo início × fim, médias, gráfico de peso, fotos privadas |
 | `/progresso` | ✅ Histórico por programa (progresso, medidas início/fim, atalhos) |
-| `/assistir/[id]` | ✅ Player universal (YouTube/Vimeo/MP4/HLS) ou `<audio>`; arquivos via URL assinada 10 min |
+| `/assistir/[id]` | ✅ Player universal (YouTube/Vimeo/MP4/HLS) ou `<audio>`; arquivos via URL assinada 10 min; e-books com receitas mostram o botão **🛒 Lista de compras** |
+| `/assistir/[id]/compras` | ✅ Lista de compras própria do e-book (`contents.shopping_list`): abas por seção, itens agrupados por categoria, substituições, marcar ✓ e progresso; marcações no `localStorage` (`shopping:ebook:<id>:<seção>`) |
 | `/quiz` | ✅ 5 perguntas ativas; salva em `quiz_answers` e marca `profiles.quiz_completed` |
 | `/loja` | ✅ Cards da loja (WhatsApp/externo), selo "Libera o app" |
 | `/imc` | ✅ Calculadora de IMC + histórico (IA JEV como guardrail) |
@@ -73,7 +74,7 @@ Categorias com nome contendo `sexual`, `adulto`, `sensual` ou `erotic` (sem acen
 | `/admin` | Dashboard com contadores + atalhos + card **🔑 Trocar senha do admin** (`POST /api/admin/password`, valida a atual, salva hash scrypt em settings e reemite o cookie) |
 | `/admin/banners` | Upload de imagem (Storage `covers`) + link opcional + Ativo/Inativo + excluir. Prévia da imagem |
 | `/admin/produtos` | CRUD de produtos de conteúdo (capa, título, descrição, categoria, plano) + **Acompanhamento** (liga o produto a um programa: mostra o card "Meu acompanhamento") + **Mostrar/Ocultar produto** (some do app com tudo dentro) + editar/excluir |
-| `/admin/conteudos` | E-book (PDF upload), áudio (MP3 upload), vídeo (MP4 upload **ou** URL YouTube/Vimeo/Gumlet) + capa + produto dono + plano mínimo + filtro por produto + editar (modal com tipo) + 👁 ocultar + excluir |
+| `/admin/conteudos` | E-book (PDF upload), áudio (MP3 upload), vídeo (MP4 upload **ou** URL YouTube/Vimeo/Gumlet) + capa + produto dono + plano mínimo + filtro por produto + editar (modal com tipo e, para e-books, editor da **lista de compras** em seções/itens/substituições) + 👁 ocultar + excluir |
 | `/admin/quiz` | Editor pergunta a pergunta: texto (salva ao sair do campo), toggle ativo, excluir, adicionar alternativa/excluir, adicionar pergunta |
 | `/admin/blog` | Novo artigo (título, Markdown, capa, publicado), editar, publicar/despublicar, excluir |
 | `/admin/loja` | CRUD da loja: foto, nome, descrição, botão 💬 WhatsApp (`wa.me` com mensagem) ou 🔗 externo, preço em texto, "libera o app?" (não/essencial/completo/vitalício), mostrar/ocultar, editar, excluir |

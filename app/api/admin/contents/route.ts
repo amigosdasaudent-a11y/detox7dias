@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { ADMIN_COOKIE, isAdminToken } from "@/lib/admin";
 import { createServiceClient } from "@/lib/supabase/server";
+import { normalizeShoppingList } from "@/lib/shopping";
 
 async function guard() {
   const store = await cookies();
@@ -92,6 +93,7 @@ export async function POST(req: Request) {
       min_plan: b.min_plan || "essencial",
       sort_order: Number(b.sort_order || 0),
       published: b.published !== false,
+      shopping_list: normalizeShoppingList(b.shopping_list),
     })
     .select()
     .single();
@@ -128,6 +130,11 @@ export async function PATCH(req: Request) {
     normalizeIds(collection_ids) ??
     (collection_id !== undefined ? (collection_id ? [collection_id] : []) : null);
   if (ids) fields.collection_id = ids[0] || null;
+
+  // Lista de compras do e-book: valida a estrutura antes de salvar (null limpa a lista).
+  if ("shopping_list" in fields) {
+    fields.shopping_list = normalizeShoppingList(fields.shopping_list);
+  }
 
   const supabase = createServiceClient();
   const { error } = await supabase.from("contents").update(fields).eq("id", id);

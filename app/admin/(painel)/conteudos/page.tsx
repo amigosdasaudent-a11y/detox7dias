@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import FileDrop from "@/components/FileDrop";
 import AdminPreviewImg from "@/components/AdminPreviewImg";
+import AdminShoppingListEditor from "@/components/AdminShoppingListEditor";
+import { normalizeShoppingList, type EbookShoppingList } from "@/lib/shopping";
 
 type Content = {
   id: string;
@@ -20,6 +22,7 @@ type Content = {
   published: boolean;
   is_free: boolean;
   sort_order: number;
+  shopping_list: EbookShoppingList | null;
 };
 
 type Collection = { id: string; title: string };
@@ -94,6 +97,7 @@ export default function ConteudosPage() {
   const [eCategory, setECategory] = useState("");
   const [ePlan, setEPlan] = useState("essencial");
   const [eCollections, setECollections] = useState<string[]>([]);
+  const [eShopping, setEShopping] = useState<EbookShoppingList | null>(null);
   const [eFile, setEFile] = useState<File | null>(null);
   const [eCover, setECover] = useState<File | null>(null);
   const [msg, setMsg] = useState("");
@@ -162,6 +166,7 @@ export default function ConteudosPage() {
     setECategory(c.category || "");
     setEPlan(c.min_plan || "essencial");
     setECollections(c.collection_ids || (c.collection_id ? [c.collection_id] : []));
+    setEShopping(normalizeShoppingList(c.shopping_list));
     setEFile(null);
     setECover(null);
   }
@@ -190,6 +195,7 @@ export default function ConteudosPage() {
           category: eCategory || null,
           min_plan: ePlan,
           collection_ids: eCollections,
+          shopping_list: eShopping,
         }),
       });
       if (!res.ok) throw new Error("Falha ao salvar.");
@@ -321,7 +327,7 @@ export default function ConteudosPage() {
 
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <form onSubmit={saveEdit} className="flex max-h-[90vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-6 shadow">
+          <form onSubmit={saveEdit} className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-6 shadow">
             <h2 className="font-bold">Editar conteúdo</h2>
             <div>
               <p className="mb-1 text-sm font-semibold">Tipo de conteúdo</p>
@@ -391,6 +397,9 @@ export default function ConteudosPage() {
               value={eCollections}
               onChange={setECollections}
             />
+            {eType === "ebook" && (
+              <AdminShoppingListEditor value={eShopping} onChange={setEShopping} />
+            )}
             <div className="flex gap-2">
               <button disabled={loading} className="rounded-full bg-[#FF4D8D] px-6 py-2 font-semibold text-white disabled:opacity-50">
                 Salvar
@@ -430,6 +439,11 @@ export default function ConteudosPage() {
                 <span className="rounded-full bg-[#FFF0F5] px-2 py-0.5 text-xs font-bold text-[#FF4D8D]">
                   {colNames(c)}
                 </span>
+                {c.shopping_list && (
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">
+                    🛒 Lista
+                  </span>
+                )}
               </p>
               <p className="truncate font-mono text-xs text-neutral-500">{c.external_url || c.file_path}</p>
             </div>

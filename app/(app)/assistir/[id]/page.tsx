@@ -4,6 +4,7 @@ import { maxPlan, planAllowed } from "@/lib/plan";
 import VideoPlayer from "@/components/VideoPlayer";
 import PdfReader from "@/components/PdfReaderClient";
 import SaveButton from "@/components/SaveButton";
+import { normalizeShoppingList } from "@/lib/shopping";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,7 @@ export default async function AssistirPage({
 
   const isAudio = content.type === "audio";
   const isEbook = content.type === "ebook";
+  const shoppingList = isEbook ? normalizeShoppingList(content.shopping_list) : null;
 
   let coverUrl: string | null = null;
   if (content.cover_path) {
@@ -72,8 +74,16 @@ export default async function AssistirPage({
       {content.description && (
         <p className="mt-1 text-sm text-neutral-500">{content.description}</p>
       )}
-      <div className="mt-3">
+      <div className="mt-3 flex flex-wrap items-start gap-2">
         <SaveButton contentId={content.id} initialSaved={!!fav} />
+        {shoppingList && (
+          <a
+            href={`/assistir/${content.id}/compras`}
+            className="rounded-full bg-[#FF4D8D] px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-[#e8437f]"
+          >
+            🛒 Lista de compras
+          </a>
+        )}
       </div>
       <div className="mt-4">
         {isEbook ? (

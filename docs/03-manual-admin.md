@@ -91,11 +91,11 @@ O acesso continua sendo pelo **plano** (não é o acompanhamento que libera o pr
 7. **Plano mínimo** (Essencial/Completo/Vitalício).
 8. Salvar → nasce **Visível**.
 
-Lista: filtro por produto + selos (tipo, Visível/Oculto, produtos donos separados por `+`, **🎁 Grátis** se amostra).
+Lista: filtro por produto + selos (tipo, Visível/Oculto, produtos donos separados por `+`, **🎁 Grátis** se amostra, **🛒 Lista** quando o e-book tem lista de compras).
 
 **Ações por linha:** 👁 mostrar/ocultar · 🎁 liberar grátis (amostra pública) · 🔗 copiar link público (só quando Grátis+Visível) · ✏️ editar (modal: tipo condicional, trocar arquivo, URL, categoria, plano, produtos) · 🗑 excluir.
 
-**Editar (modal):** mudar o tipo muda os campos (vídeo mostra URL; áudio mostra URL e esconde upload). Em áudio, **não há upload MP3**.
+**Editar (modal):** mudar o tipo muda os campos (vídeo mostra URL; áudio mostra URL e esconde upload). Em áudio, **não há upload MP3**. Para **e-books**, aparece o bloco **Lista de compras do e-book (opcional)**: adicione seções (viram abas no app, ex.: Dia 1, Semana 1, Lista geral) e, dentro delas, itens com **categoria**, **item** e **substituição** (opcional). No app, a lista abre pelo botão **🛒 Lista de compras** na tela do e-book (`/assistir/[id]/compras`); itens da mesma categoria ficam agrupados e as marcações ficam salvas no aparelho do cliente.
 
 **Amostra grátis:** aula com 🎁 tem link `/ver/[id]` que abre tudo sem login (com CTA "Gostou? Ver planos"). Aula paga com plano insuficiente mostra teaser com 🔒 + botão de upgrade.
 
